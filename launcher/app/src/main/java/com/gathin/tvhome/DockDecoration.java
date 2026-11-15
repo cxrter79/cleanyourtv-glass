@@ -6,9 +6,11 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Build;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 import androidx.recyclerview.widget.RecyclerView;
 
 /** Draws the tvOS style lighter band behind the first (dock) row and adds a gap below it. */
@@ -32,6 +34,14 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final boolean singleRow;
     /** dock_band_all: in a single row, the band runs behind every app instead of the dock apps only. */
     private final boolean bandAll;
+    /** The band's own colour, which setTint returns to. */
+    private final int bandColor;
+    /** liquid_glass: the band is a Liquid Glass pane over the backdrop; null for the flat band. */
+    private Object glass;
+    private Object pane;
+    /** The glass's tint: a faint white, or the artwork's colour while something plays (setTint). */
+    private int glassTint = GLASS_TINT;
+    private static final int GLASS_TINT = 0x0AFFFFFF;
 
     /**
      * @param translucent the cinematic shelf's band: the artwork and the glow show through it.
@@ -51,10 +61,25 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         this.namesRoom = names ? 22 * density : 0;
         this.lightGlass = lightGlass;
         this.evenPadding = evenPadding;
-        band.setColor(translucent ? 0x8C121014 : (Math.round(opacity * 2.55f) << 24) | 0x141416);
+        bandColor = translucent ? 0x8C121014 : (Math.round(opacity * 2.55f) << 24) | 0x141416;
+        band.setColor(bandColor);
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(density);
         edge.setColor(lightGlass ? 0x38FFFFFF : translucent ? 0x26FFFFFF : 0x1FFFFFFF);
+    }
+
+    /** Now playing: the band in the artwork's colour, so the dock sits in the blurred cover; 0 restores it. */
+    void setTint(int argb) {
+        glassTint = argb != 0 ? (0x33 << 24) | (argb & 0xFFFFFF) : GLASS_TINT;
+        if (lightGlass) return;
+        band.setColor(argb != 0 ? argb : bandColor);
+    }
+
+    /** Draws the band as Liquid Glass from now on (Android 13 and up); it falls back to the flat band where it can't. */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    void setGlass(LiquidGlass glass) {
+        this.glass = glass;
+        this.pane = glass.dockPane();
     }
 
     /** Concentric corners: the band's radius is the tiles' radius plus the band's padding around them. */
@@ -141,6 +166,8 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             shaderTop = rect.top;
             shaderBottom = rect.bottom;
         }
+        if (glass != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ((LiquidGlass) glass).draw(c, (LiquidGlass.Pane) pane, parent, rect, radius, glassTint)) return;
         c.drawRoundRect(rect, radius, radius, band);
         c.drawRoundRect(rect, radius, radius, edge);
     }

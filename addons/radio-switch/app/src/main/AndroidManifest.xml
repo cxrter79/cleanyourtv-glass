@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+
+    <!-- Only an app signed with the same key (the launcher, com.gathin.tvhome) may send orders. The launcher defines
+         the same permission, so either app can be installed first. -->
+    <permission
+        android:name="com.gathin.tvhome.permission.RADIO_SWITCH"
+        android:protectionLevel="signature" />
+
+    <!-- No activity and no icon: nothing to open, it only answers the launcher's Control Center. -->
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name">
+
+        <receiver
+            android:name=".RadioReceiver"
+            android:exported="true"
+            android:permission="com.gathin.tvhome.permission.RADIO_SWITCH">
+            <intent-filter>
+                <action android:name="com.gathin.tvhome.radio.WIFI_ON" />
+                <action android:name="com.gathin.tvhome.radio.WIFI_OFF" />
+                <action android:name="com.gathin.tvhome.radio.BT_CONNECT" />
+                <action android:name="com.gathin.tvhome.radio.BT_DISCONNECT" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

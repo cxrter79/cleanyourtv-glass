@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.gathin.tvhome.radio'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.gathin.tvhome.radio'
+        minSdk 26
+        // On purpose: Android ignores WifiManager.setWifiEnabled from apps targeting 29 and up, and
+        // BluetoothA2dp's connect needs a pre-12 target for the old BLUETOOTH_ADMIN rules. The launcher (34)
+        // asks this helper instead. Android 14 still installs apps that target 23 and up.
+        //noinspection ExpiredTargetSdkVersion
+        targetSdk 28
+        versionCode 1
+        versionName '0.1'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Signed with the debug key, like the launcher: its signature permission only lets that launcher in.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    lint {
+        // Sideloaded, never published, and the old target is the point of this app.
+        disable 'ExpiredTargetSdkVersion', 'OldTargetApi'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

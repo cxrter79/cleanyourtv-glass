@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The UI fonts, looked up through these strings so a locale can swap in a system family: Outfit has no
-     glyphs for most Vietnamese accented letters, so values-vi points them at the system sans-serif (#833). -->
+     glyphs for most Vietnamese accented letters, so values-vi points them at the system sans-serif (#833).
+     The Glass edition uses Inter Display (SIL Open Font License, launcher/FONT-LICENSE-INTER-OFL.txt), the closest
+     open-licence match to the tvOS system font, in three upright weights (Regular, Medium, Bold), subset to Latin.
+     Light reads as regular and semibold as bold, the same mapping the original build used. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ReferenceType">
-    <string name="font_body" translatable="false">@font/outfit</string>
-    <string name="font_regular" translatable="false">@font/outfit_regular</string>
-    <string name="font_light" translatable="false">@font/outfit_light</string>
-    <string name="font_extralight" translatable="false">@font/outfit_extralight</string>
-    <string name="font_medium" translatable="false">@font/outfit_medium</string>
+    <string name="font_body" translatable="false">@font/inter_display_regular</string>
+    <string name="font_regular" translatable="false">@font/inter_display_regular</string>
+    <string name="font_light" translatable="false">@font/inter_display_regular</string>
+    <string name="font_extralight" translatable="false">@font/inter_display_regular</string>
+    <string name="font_medium" translatable="false">@font/inter_display_medium</string>
+    <string name="font_semibold" translatable="false">@font/inter_display_bold</string>
+    <string name="font_bold" translatable="false">@font/inter_display_bold</string>
 </resources>

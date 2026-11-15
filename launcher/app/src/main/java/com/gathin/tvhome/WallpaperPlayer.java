@@ -176,13 +176,37 @@ final class WallpaperPlayer {
             selected = WallpaperRotation.pick(playable, previous, order, random);
         }
         if (selected == null || selected.getName().equals(displayed)) return;
-        File next = selected;
+        load(selected, false, () -> {
+            if (!displayed.equals(previous) || changed == 0) {
+                preferences.edit().putString("image", displayed)
+                        .putLong("changed", System.currentTimeMillis()).apply();
+            }
+        });
+    }
+
+    /**
+     * The Control Center's Wallpaper tile: the next picture now, saved like a timed change so the rotation's timer
+     * starts again from it. {@code showNow} while Home is visible behind the panel (paused, so {@link #update} would
+     * wait); otherwise Home shows it when it next starts.
+     */
+    void next(boolean showNow) {
+        if (closed || loading || files.size() < 2) return;
+        String previous = preferences.getString("image", "");
+        File selected = WallpaperRotation.pick(playable(), previous, order, random);
+        if (selected == null || selected.getName().equals(previous)) return;
+        preferences.edit().putString("image", selected.getName())
+                .putLong("changed", System.currentTimeMillis()).apply();
+        if (showNow) load(selected, true, null);
+    }
+
+    /** Decodes {@code next} in the background and shows it; {@code shown} runs once it is on screen. */
+    private void load(File next, boolean evenIfStopped, Runnable shown) {
         loading = true;
         decoder.execute(() -> {
             Bitmap bitmap = decode(next);
             root.post(() -> {
                 loading = false;
-                if (closed || !active) {
+                if (closed || (!active && !evenIfStopped)) {
                     if (bitmap != null) bitmap.recycle();
                     return;
                 }
@@ -195,10 +219,7 @@ final class WallpaperPlayer {
                 show(bitmap);
                 displayed = next.getName();
                 showCaption(true);
-                if (!displayed.equals(previous) || changed == 0) {
-                    preferences.edit().putString("image", displayed)
-                            .putLong("changed", System.currentTimeMillis()).apply();
-                }
+                if (shown != null) shown.run();
             });
         });
     }

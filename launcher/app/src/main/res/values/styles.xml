@@ -6,6 +6,12 @@
         <item name="android:windowAnimationStyle">@null</item>
     </style>
 
+    <!-- Control Center: see-through over the app behind, with no system transition; the panel slides itself in. -->
+    <style name="Theme.TvHome.ControlCenter" parent="android:Theme.Translucent.NoTitleBar.Fullscreen">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
     <!-- Frosted pill, tvOS style. -->
     <style name="TopButtonBase">
         <item name="android:layout_width">wrap_content</item>
@@ -33,6 +39,41 @@
         <item name="android:paddingStart">10dp</item>
         <item name="android:paddingEnd">10dp</item>
         <item name="android:drawablePadding">0dp</item>
+    </style>
+
+    <!-- A Control Center circle (tvOS 26's round buttons): ControlCenterActivity draws its glass and white focus. -->
+    <style name="ControlCenterCircle">
+        <item name="android:layout_width">52dp</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:padding">15dp</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+
+    <!-- Now playing (NowPlaying): white text with a soft shadow, readable over bright album art. -->
+    <style name="NowPlayingText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:shadowColor">#59000000</item>
+        <item name="android:shadowRadius">12</item>
+        <item name="android:shadowDy">1</item>
+    </style>
+
+    <!-- Elapsed and remaining time at the ends of the Glass Current ribbon. -->
+    <style name="NowPlayingTime" parent="NowPlayingText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <!-- Down near the ribbon's ends, which rest on its baseline 46dp into the 52dp frame. -->
+        <item name="android:layout_marginTop">15dp</item>
+        <item name="android:textColor">#D9FFFFFF</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">@string/font_medium</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
     <style name="SettingsRow">

@@ -96,6 +96,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     static final float FOCUS_SCALE = 1.10f;
+    /** glass_style lift: the focused tile alone shows focus, so it grows more (the cells keep room for it). */
+    static final float LIFT_SCALE = 1.15f;
     /** Design size of a tile (dp); tiles shrink from here when the columns don't fit, see tileWidthPx. */
     static final float DESIGN_W_DP = 180f, DESIGN_H_DP = 101f;
 
@@ -200,6 +202,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Set<String> libraryPreload;
     private final boolean animations;
     private final boolean advancedEffects;
+    /** glass_style lift: no floating highlight; the focused tile grows, rises over a shadow and gets a sheen. */
+    private final boolean lift;
     private final boolean showLibrary;
     /** Packages with a leanback entry at the last reload(): their tiles launch with the leanback category. */
     private Set<String> leanbackPackages = new HashSet<>();
@@ -228,6 +232,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.libraryPreload = new HashSet<>(cfg.libraryApps);
         this.animations = cfg.animations;
         this.advancedEffects = cfg.animations && cfg.advancedEffects;
+        this.lift = cfg.animations && Config.GLASS_LIFT.equals(cfg.glassStyle);
         this.showHomeSettings = cfg.showHomeSettingsShortcut;
         this.showLibrary = cfg.appLibrary;
         this.reducedMotion = cfg.reducedMotion;
@@ -426,7 +431,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             iconLp.bottomMargin = 0;
             icon.setLayoutParams(iconLp);
         }
-        return new Holder(v, listener, animations, advancedEffects, reducedMotion, restNameAlpha, focusOvershoot);
+        return new Holder(v, listener, animations, advancedEffects, lift, reducedMotion, restNameAlpha, focusOvershoot);
     }
 
     @Override
@@ -453,11 +458,13 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         boolean dockKind = dockRow && (singleRow || position < dockSize);
         h.name.setVisibility(dockKind && restNameAlpha == 0f ? View.INVISIBLE : View.VISIBLE);
         boolean focused = h.card.isFocused();   // a rebind after reload() can hit the focused tile
+        FocusSpring.cancel(h.card);
         h.name.setAlpha(focused ? 1f : restNameAlpha);
         h.card.setScaleX(focused && animations ? focusScale() : 1f);
         h.card.setScaleY(focused && animations ? focusScale() : 1f);
-        h.card.setTranslationY(focused && advancedEffects ? -4f * ctx.getResources().getDisplayMetrics().density : 0f);
-        h.card.setTranslationZ(focused && advancedEffects ? 8f * ctx.getResources().getDisplayMetrics().density : 0f);
+        h.card.setTranslationY(focused ? -h.raise : 0f);
+        h.card.setTranslationZ(focused ? h.elevation : 0f);
+        if (h.sheen != null) h.sheen.setFocused(focused, false);
         h.banner.setScaleX(focused && advancedEffects ? 1.035f : 1f);
         h.banner.setScaleY(focused && advancedEffects ? 1.035f : 1f);
         // A fully opaque banner covers the whole card (centerCrop), so the card's own fill under it is drawn for
@@ -642,7 +649,16 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     float focusScale() {
-        return !animations ? 1f : advancedEffects ? 1.12f : 1.10f;
+        return !animations ? 1f : lift ? LIFT_SCALE : advancedEffects ? 1.12f : 1.10f;
+    }
+
+    /** How far the focused tile rises (px), for the highlight to follow it. */
+    float focusRaise() {
+        return raiseDp(advancedEffects, lift) * ctx.getResources().getDisplayMetrics().density;
+    }
+
+    static float raiseDp(boolean advancedEffects, boolean lift) {
+        return advancedEffects ? 4f : lift ? 3f : 0f;
     }
 
     /** A vivid colour sampled from the app's banner (or icon), cached per entry; a card's accent when it set one. */
@@ -859,12 +875,17 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final TextView name;
         final boolean animations;
         final boolean advancedEffects;
+        final boolean lift;
         final boolean reducedMotion;
+        /** Rise and shadow height of the focused tile (px). */
+        final float raise, elevation;
+        /** glass_style lift: the light on the tile (a rim at rest, a sliding glare when focused); null otherwise. */
+        final TileGlare sheen;
         /** Alpha of the name while the tile is not focused (always_show_names). */
         final float restNameAlpha;
         final boolean overshoot;
 
-        Holder(View v, TileListener listener, boolean animations, boolean advancedEffects,
+        Holder(View v, TileListener listener, boolean animations, boolean advancedEffects, boolean lift,
                boolean reducedMotion, float restNameAlpha, boolean overshoot) {
             super(v);
             card = v.findViewById(R.id.card);
@@ -875,11 +896,21 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             name = v.findViewById(R.id.name);
             this.animations = animations;
             this.advancedEffects = advancedEffects;
+            this.lift = lift;
             this.reducedMotion = reducedMotion;
             this.restNameAlpha = restNameAlpha;
             this.overshoot = overshoot;
 
             final float density = v.getResources().getDisplayMetrics().density;
+            raise = raiseDp(advancedEffects, lift) * density;
+            elevation = (advancedEffects ? 8f : lift ? 20f : 0f) * density;
+            if (lift) {
+                // Clipped to the card's rounded outline below.
+                sheen = new TileGlare(density);
+                card.setForeground(sheen);
+            } else {
+                sheen = null;
+            }
             card.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, Outline outline) {
@@ -901,7 +932,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 view.animate().cancel();
                 banner.animate().cancel();
                 name.animate().cancel();
-                float scale = !animations ? 1f : advancedEffects ? 1.12f : 1.10f;
+                float scale = !animations ? 1f : lift ? LIFT_SCALE : advancedEffects ? 1.12f : 1.10f;
                 float s = focused ? scale : 1f;
                 if (!animations) {
                     view.setScaleX(1f);
@@ -916,16 +947,25 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     // A short zoom with no hardware layer: building a layer for so short an animation costs more
                     // frames than it saves. The name just appears instead of fading.
                     view.animate().scaleX(s).scaleY(s)
-                            .translationY(focused && advancedEffects ? -4f * density : 0f)
-                            .translationZ(focused && advancedEffects ? 8f * density : 0f)
+                            .translationY(focused ? -raise : 0f)
+                            .translationZ(focused ? elevation : 0f)
                             .setDuration(focused ? Motion.REDUCED_MS : 60)
                             .setInterpolator(new DecelerateInterpolator())
                             .start();
                     name.setAlpha(focused ? 1f : restNameAlpha);
+                    if (sheen != null) sheen.setFocused(focused, false);
                     // Same place as the full motion's slide ends: the layout's -6dp is only its starting point, and
                     // left there the name overlaps the zoomed tile.
                     // Only on focus: snapping it back to -6dp while it fades out would jump it up over the tile.
                     if (focused) name.setTranslationY(density * 4f);
+                } else if (lift) {
+                    // tvOS-style focus: springs that grow and rise without swinging past, back down quicker, and
+                    // carry on from wherever they are when focus moves on mid-flight (FocusSpring).
+                    FocusSpring.lift(view, focused, scale, raise, elevation, overshoot, false, true);
+                    sheen.setFocused(focused, true);
+                    name.animate().alpha(focused ? 1f : restNameAlpha)
+                            .translationY(focused ? density * 4f : -density * 6f)
+                            .setDuration(220).start();
                 } else {
                     view.animate().scaleX(s).scaleY(s)
                             .translationY(focused && advancedEffects ? -4f * density : 0f)

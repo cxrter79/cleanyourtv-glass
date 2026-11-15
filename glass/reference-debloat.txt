@@ -1,0 +1,40 @@
+# The Glass edition's reference list: what was disabled on the original Google TV Streamer 4K (kirkwood,
+# Google TV 14 / SDK 34, build UTTK.260317.003). A starting point for other Google TV devices, never a list to
+# apply blindly: the agent starts from examples/<your model>/debloat.txt when one exists, keeps only packages
+# your TV actually has, and asks you before anything you might use.
+# Kept on the original: Play Store, Play Services, Play Games, Gboard, Bluetooth, Assistant/Gemini, Chromecast
+# receiver, phone-remote service, firmware updates, YouTube, Netflix, Disney+, Stremio, Spotify.
+#
+# Apply:  tools\disable.ps1 -TvHost <tv ip> work\debloat.txt      (your own copy, edited)
+#         TV_HOST=<tv ip> tools/disable.sh work/debloat.txt
+# Undo:   glass\restore.ps1 / glass/restore.sh (see GLASS.md, "Undo")
+# Everything is DISABLED for user 0, never uninstalled.
+
+# Batch 1 - telemetry and feedback
+com.google.android.feedback
+com.android.tv.feedbackconsent
+com.google.android.tv.remotecontrol.logging     # remote usage logging
+
+# Batch 2 - Privacy Sandbox / federated learning (re-enable if Play Store or Assistant misbehave)
+com.google.android.federatedcompute
+com.google.android.ondevicepersonalization.services
+com.google.android.adservices.api
+com.google.android.ext.adservices.api
+
+# Batch 3 - preloaded apps the owner doesn't use (ask first)
+com.google.android.videos                       # Google TV / Play Movies
+com.google.android.marvin.talkback              # screen reader: keep it if anyone in the home needs it
+
+# Batch 4 - setup wizard. Only where it claims HOME after the stock launcher is disabled (the Streamer:
+# its RecoveryActivity crash-loops system_server otherwise). Check `dumpsys wifi | grep -o 'cname=[^ ]*'`
+# first (PROMPT.md). It also hosts the Cast credentials: after every reboot run glass\fix-cast.ps1.
+# Re-enable it (restore) before any factory reset.
+com.google.android.tungsten.setupwraith
+
+# Batch 5 - Ambient mode screensaver. Afterwards point the screensaver at the launcher's clock:
+#   settings put secure screensaver_components com.gathin.tvhome/.ClockDream
+com.google.android.apps.tv.dreamx
+
+# Stock home: disabled by launcher\build-and-install (called by glass\install) once the new launcher is
+# confirmed as Home. Not listed here on purpose.
+# com.google.android.apps.tv.launcherx

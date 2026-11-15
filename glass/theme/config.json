@@ -1,0 +1,13 @@
+{
+  "dock_apps": ["com.google.android.youtube.tv", "com.stremio.one", "com.netflix.ninja", "com.disney.disneyplus", "com.spotify.tv.android"],
+  "columns": 5,
+  "show_inputs_pill": false,
+  "background_color": "#000000",
+  "wallpaper": true,
+  "wallpaper_rotation_minutes": 30,
+  "wallpaper_order": "shuffle",
+  "wallpaper_true_color": true,
+  "wallpaper_dim": 30,
+  "ambient_glow": false,
+  "dock_opacity": 70
+}

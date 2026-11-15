@@ -1,3 +1,45 @@
+# CleanYourTV, Glass edition
+
+A fork of [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv) (MIT) with an Apple TV / tvOS 26 style Home
+for Google TV and Android TV:
+
+- **Liquid Glass:** the dock and the pills bend and frost the wallpaper behind them.
+- **Now Playing:** shows what's playing on Home, with a full-screen Listen view.
+- **Control Center:** hold Home to open it.
+- **The rest of the look:** spring focus lift, rotating night wallpapers, a clock screensaver and a debloated
+  system.
+
+Made on a Google TV Streamer 4K. It works on most Google TV and Android TV devices, with or without the glass
+effects depending on the Android version. It doesn't work on Samsung, LG, Roku or Fire TV.
+
+Everything is reversible. Nothing is uninstalled, and one script puts the TV back.
+
+## The prompt
+
+Paste this into an AI coding agent that can run commands on your computer: Claude Code, Codex or similar, not a
+plain chat window. Your computer and TV must be on the same Wi-Fi.
+
+```
+Set up my TV with the Glass edition: clone https://github.com/tiam-b/cleanyourtv-glass and follow
+GLASS.md exactly, on my real TV. My TV model is: <MODEL>. Ask me what to keep (apps, dock, remote
+buttons, Control Center, wallpapers, ad-blocking DNS) before changing anything. Back up first,
+disable instead of uninstalling, give me a way to undo it all, and if my TV can't run it, say so
+and stop.
+```
+
+Before you start, turn on developer mode on the TV:
+
+1. Go to Settings > System > About and press OK on "Android TV OS build" 7 times.
+2. Go to Developer options and turn on USB debugging. Turn on Wireless debugging too if your TV has it.
+
+The agent will ask you a few checklist questions before it changes anything.
+
+[GLASS.md](GLASS.md) is the full procedure. [PROMPT.md](PROMPT.md) holds the safety rules it builds on. The look
+uses the open-licence Inter Display font (`launcher/FONT-LICENSE-INTER-OFL.txt`). The original repo's README
+follows below.
+
+---
+
 <p align="center">
   <a href="https://cleanyour.tv"><img src="https://raw.githubusercontent.com/Gathin23/cleanyourtv/main/docs/banner.png" alt="CleanYourTV. Your TV, minus the ads. Strip the bloatware from any Android TV or Google TV over Wi-Fi and replace the ad-filled home screen with a clean launcher that looks like an Apple TV. No root, no cable, nothing uninstalled, and a one-line restore." width="800"></a>
 </p>

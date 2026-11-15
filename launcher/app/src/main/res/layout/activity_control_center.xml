@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Control Center (home_hold_panel), laid out like tvOS 26's: no panel behind it, each control its own Liquid Glass
+     shape (ScreenGlass) floating in a compact cluster at the top right. Over an app it hangs from a small header (the
+     time and the lit Control Center circle) near the top of the screen, as tvOS does; over Home the header hides and
+     the cluster sits under Home's own top bar (ControlCenterActivity places it). Sizes follow tvOS's, about 15%
+     larger for reading from the sofa: 124x56dp capsules, a 124x120dp Now Playing square, 52dp circles.
+     1920x1080 is 960x540 dp here, so one tvOS point is 0.5dp. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false">
+
+    <View
+        android:id="@+id/scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/panel"
+        android:layout_width="256dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end|top"
+        android:layout_marginTop="22dp"
+        android:layout_marginEnd="56dp"
+        android:orientation="vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <!-- Over an app: the time and the lit Control Center circle above the controls. -->
+        <LinearLayout
+            android:id="@+id/header"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextClock
+                android:id="@+id/time"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:format12Hour="h:mm"
+                android:format24Hour="HH:mm"
+                android:textColor="#FFFFFFFF"
+                android:textSize="17sp"
+                android:fontFamily="@string/font_bold"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:shadowColor="#80000000"
+                android:shadowRadius="6" />
+
+            <ImageView
+                android:id="@+id/ccLit"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:padding="8dp"
+                android:src="@drawable/ic_control_center"
+                android:contentDescription="@null" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:id="@+id/tiles"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <!-- Now Playing: the media session Home shows too (MediaSessions). Focus goes to its previous, play and
+                         next buttons, and the whole square turns white while one has it; a held OK opens the app.
+                         "Not Playing", with the buttons out of the focus order, while nothing plays. -->
+                    <FrameLayout
+                        android:id="@+id/nowPlaying"
+                        android:layout_width="124dp"
+                        android:layout_height="120dp"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="11dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false">
+
+                        <ImageView
+                            android:id="@+id/ccArt"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:scaleType="centerCrop"
+                            android:elevation="3dp"
+                            android:contentDescription="@null" />
+
+                        <LinearLayout
+                            android:id="@+id/ccTransport"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_gravity="end|top"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:clipChildren="false">
+
+                            <ImageView
+                                android:id="@+id/ccPrevious"
+                                android:layout_width="21dp"
+                                android:layout_height="21dp"
+                                android:padding="4dp"
+                                android:src="@drawable/ic_np_previous"
+                                android:focusable="true"
+                                android:clickable="true"
+                                android:contentDescription="@string/now_playing_previous" />
+
+                            <ImageView
+                                android:id="@+id/ccPlay"
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:padding="4dp"
+                                android:src="@drawable/ic_np_play"
+                                android:focusable="true"
+                                android:clickable="true"
+                                android:contentDescription="@string/now_playing_play" />
+
+                            <ImageView
+                                android:id="@+id/ccNext"
+                                android:layout_width="21dp"
+                                android:layout_height="21dp"
+                                android:padding="4dp"
+                                android:src="@drawable/ic_np_next"
+                                android:focusable="true"
+                                android:clickable="true"
+                                android:contentDescription="@string/now_playing_next" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom"
+                            android:layout_marginEnd="2dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/ccTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textSize="13.5sp"
+                                android:fontFamily="@string/font_bold"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:ellipsize="marquee"
+                                android:marqueeRepeatLimit="marquee_forever" />
+
+                            <TextView
+                                android:id="@+id/ccArtist"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textSize="11.5sp"
+                                android:letterSpacing="0.01"
+                                android:fontFamily="@string/font_medium"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:ellipsize="marquee"
+                                android:marqueeRepeatLimit="marquee_forever" />
+
+                            <View
+                                android:id="@+id/ccProgress"
+                                android:layout_width="match_parent"
+                                android:layout_height="3dp"
+                                android:layout_marginTop="6dp" />
+                        </LinearLayout>
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="124dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:orientation="vertical"
+                        android:clipChildren="false"
+                        android:clipToPadding="false">
+
+                        <include
+                            android:id="@+id/tileWifi"
+                            layout="@layout/item_cc_tile" />
+
+                        <include
+                            android:id="@+id/tileAudio"
+                            layout="@layout/item_cc_tile"
+                            android:layout_width="124dp"
+                            android:layout_height="56dp"
+                            android:layout_marginTop="8dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <include
+                        android:id="@+id/tileScreensaver"
+                        layout="@layout/item_cc_tile" />
+
+                    <include
+                        android:id="@+id/tileWallpaper"
+                        layout="@layout/item_cc_tile"
+                        android:layout_width="124dp"
+                        android:layout_height="56dp"
+                        android:layout_marginStart="8dp" />
+                </LinearLayout>
+
+                <!-- The circles, spread across the cluster's width. -->
+                <LinearLayout
+                    android:id="@+id/buttons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
+
+                    <ImageView
+                        android:id="@+id/btnSearch"
+                        style="@style/ControlCenterCircle"
+                        android:src="@drawable/ic_cc_search"
+                        android:contentDescription="@string/cc_search" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <ImageView
+                        android:id="@+id/btnAccessibility"
+                        style="@style/ControlCenterCircle"
+                        android:src="@drawable/ic_cc_accessibility"
+                        android:contentDescription="@string/cc_accessibility" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <ImageView
+                        android:id="@+id/btnDisplay"
+                        style="@style/ControlCenterCircle"
+                        android:src="@drawable/ic_picture"
+                        android:contentDescription="@string/cc_display_sound" />
+
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <ImageView
+                        android:id="@+id/btnSettings"
+                        style="@style/ControlCenterCircle"
+                        android:src="@drawable/ic_settings"
+                        android:contentDescription="@string/tv_settings" />
+                </LinearLayout>
+
+                <!-- System: the address, free memory and free storage, in a small capsule. Not focusable. -->
+                <TextView
+                    android:id="@+id/status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="4dp"
+                    android:gravity="center"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="10.5sp"
+                    android:letterSpacing="0.02"
+                    android:fontFamily="@string/font_medium"
+                    android:fontFeatureSettings="tnum"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:shadowColor="#80000000"
+                    android:shadowRadius="4" />
+            </LinearLayout>
+
+            <!-- Audio output: replaces the controls while open; Back returns to them. -->
+            <LinearLayout
+                android:id="@+id/audioPage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="@string/cc_audio_heading"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp"
+                    android:letterSpacing="0.01"
+                    android:fontFamily="@string/font_medium"
+                    android:shadowColor="#80000000"
+                    android:shadowRadius="4" />
+
+                <LinearLayout
+                    android:id="@+id/audioRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:clipChildren="false"
+                    android:clipToPadding="false" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+</FrameLayout>

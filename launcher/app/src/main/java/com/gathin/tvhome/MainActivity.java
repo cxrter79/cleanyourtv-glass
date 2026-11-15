@@ -71,6 +71,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
@@ -99,6 +100,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private static final int LAUNCHER_SETTINGS_REQUEST = 42;
     /** Sent by QuickSettingsActivity: open Launcher settings from here so Home rebuilds when they close. */
     static final String ACTION_LAUNCHER_SETTINGS = "com.gathin.tvhome.action.LAUNCHER_SETTINGS";
+    /** The Control Center's Wallpaper tile: the next picture now (WallpaperPlayer.next). App-internal broadcast. */
+    static final String ACTION_NEXT_WALLPAPER = "com.gathin.tvhome.action.NEXT_WALLPAPER";
+    /** The Control Center opened (EXTRA_OPEN true) or closed: its top-bar button is lit meanwhile. */
+    static final String ACTION_CONTROL_CENTER = "com.gathin.tvhome.action.CONTROL_CENTER";
+    static final String EXTRA_OPEN = "open";
+    /** Home is on screen (started and not stopped): the Control Center then sits under its top bar. */
+    static boolean inFront;
     /** The system input switcher, forwarded here by InputsRequestActivity while handle_view_inputs is on. */
     static final String ACTION_VIEW_INPUTS = "com.android.tv.action.VIEW_INPUTS";
     /** Tiles per row and dock slots (res/values/config.xml, columns). Set in onCreate. */
@@ -133,6 +141,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private AppAdapter adapter;
     private RecyclerView grid;
     private FrameLayout root;
+    /** Now playing over Home (config.xml now_playing); null when off. */
+    private NowPlaying nowPlaying;
+    /** The dock band, which now playing tints; null without dock_row. */
+    private DockDecoration dockDecoration;
+    /** config.xml liquid_glass on Android 13 and up: the dock band and the pills as Liquid Glass; null otherwise. */
+    private Object liquidGlass;
     private WallpaperPlayer wallpaperPlayer;
     private GlassView glass;
     private View ambient;
@@ -271,6 +285,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** fill_dock false: how many dock slots held an app when reorder mode started. */
     private int dockedAtStart;
     private View btnReorder;
+    private View btnControlCenter;
     /** dock_apps as loaded (config.xml or a theme): a saved Order only applies while these are unchanged. */
     private List<String> dockApps;
     /** fill_dock false: the dock can have empty slots, which reorder mode leaves out and restores afterwards. */
@@ -353,6 +368,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         @Override
         public void onReceive(Context context, Intent intent) {
             updateClockVisibility();
+        }
+    };
+    /** ACTION_NEXT_WALLPAPER from the Control Center: shown at once while Home is visible behind the panel. */
+    private final BroadcastReceiver nextWallpaper = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            wallpaperPlayer.next(!stopped);
+        }
+    };
+    /** ACTION_CONTROL_CENTER: the round button stays lit (selected) while the panel it opens is up. */
+    private final BroadcastReceiver controlCenterState = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (btnControlCenter != null) btnControlCenter.setSelected(intent.getBooleanExtra(EXTRA_OPEN, false));
         }
     };
     private final Runnable minuteTick = new Runnable() {
@@ -563,8 +592,40 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             public void onChildViewDetachedFromWindow(@NonNull View v) {
             }
         });
-        if (dockRow) grid.addItemDecoration(new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass, cfg.dockEvenPadding,
-                singleRow, cfg.dockBandAll));
+        if (dockRow) {
+            dockDecoration = new DockDecoration(COLUMNS, density, cinematic, cfg.alwaysShowNames, cfg.dockOpacity, cfg.dockGlass,
+                    cfg.dockEvenPadding, singleRow, cfg.dockBandAll);
+            grid.addItemDecoration(dockDecoration);
+        }
+        if (getResources().getBoolean(R.bool.liquid_glass) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            LiquidGlass glass = new LiquidGlass(root, findViewById(R.id.homeContent));
+            liquidGlass = glass;
+            if (dockDecoration != null) {
+                dockDecoration.setGlass(glass);
+                glass.addHost(grid);
+            }
+        }
+        if (dockRow && getResources().getBoolean(R.bool.now_playing)) {
+            nowPlaying = new NowPlaying(this, root, findViewById(R.id.homeContent), sky, new NowPlaying.Host() {
+                @Override public void focusDock() {
+                    focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
+                }
+
+                @Override public void focusTopBar() {
+                    firstTopButton().requestFocus();
+                }
+
+                @Override public boolean dockTiles(Rect out) {
+                    return dockTilesRect(out);
+                }
+
+                @Override public void setDockTint(int argb) {
+                    if (dockDecoration == null) return;
+                    dockDecoration.setTint(argb);
+                    grid.invalidate();
+                }
+            }, animations && !reducedMotion, focusOvershoot);
+        }
         if (cfg.fadeRows) TopFade.attach(grid, 48 * density);
         // Reduced motion: the tiles are simply there, with no entrance (reloadApps skips it there too).
         if (animations && !reducedMotion) {
@@ -696,6 +757,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     new Intent(this, LauncherSettingsActivity.class), LAUNCHER_SETTINGS_REQUEST);
             else open(systemIntent(Settings.ACTION_SETTINGS));
         });
+        // The Control Center's own button, a glass circle beside Settings: the same panel a held Home opens.
+        btnControlCenter = findViewById(R.id.btnControlCenter);
+        btnControlCenter.setVisibility(getResources().getBoolean(R.bool.control_center_button)
+                ? View.VISIBLE : View.GONE);
+        btnControlCenter.setOnClickListener(v -> ControlCenterActivity.toggle(this));
         btnReorder = findViewById(R.id.btnReorder);
         btnReorder.setOnClickListener(v -> toggleReorder());
         btnReorder.setVisibility(cfg.reorderButton ? View.VISIBLE : View.GONE);
@@ -709,6 +775,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         });
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
         addTopBarApps(cfg.topBarApps);
+        if (liquidGlass != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) glassPills((LiquidGlass) liquidGlass);
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
         wifiIconOnly = iconOnlyButtons && cfg.wifiLabelWidth <= 0;
@@ -744,6 +811,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             makeIconOnly((TextView) btnSettings);
         }
         if (cfg.iconOnlyInputs) makeIconOnly((TextView) btnInputs);
+        if (cfg.iconOnlySettings && !iconOnlyButtons && !cfg.topMenu) makeIconOnly((TextView) btnSettings);
         btnSettings.setOnLongClickListener(v -> {
             showSettingsMenu();
             return true;
@@ -756,6 +824,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (nowPlaying != null && nowPlaying.focusFromTopBar()) return true;
                 // Back to the dock tile Up came from, not wherever the focus finder lands.
                 focusTile(singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
@@ -769,16 +838,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnInputs.setOnKeyListener(pillKeys);
         btnWifi.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
+        btnControlCenter.setOnKeyListener(pillKeys);
         btnReorder.setOnKeyListener(pillKeys);
         btnLibraryTop.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
-        if (advancedEffects) {
-            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnReorder, btnLibraryTop, btnSettings));
+        // glass_style lift: the pills grow and rise over a shadow like the tiles, with the same easing.
+        boolean liftPills = cfg.animations && Config.GLASS_LIFT.equals(cfg.glassStyle);
+        if (advancedEffects || liftPills) {
+            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnReorder, btnLibraryTop,
+                    btnControlCenter, btnSettings));
             pills.addAll(topAppButtons);
+            float pillScale = liftPills ? 1.08f : 1.04f;
+            float pillZ = liftPills ? 10f * density : 0f;
+            boolean pillOvershoot = liftPills && focusOvershoot;
             for (View button : pills) {
-                button.setOnFocusChangeListener((view, focused) -> view.animate()
-                        .scaleX(focused ? 1.04f : 1f).scaleY(focused ? 1.04f : 1f)
-                        .setDuration(reducedMotion ? Motion.REDUCED_MS : 160).start());
+                button.setOnFocusChangeListener((view, focused) -> FocusSpring.lift(view, focused, pillScale, 0f,
+                        pillZ, pillOvershoot, reducedMotion, false));
             }
         }
         if (festive) applyFestiveSkin((TextView) btnInputs, (TextView) btnSettings);
@@ -801,6 +876,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         } else {
             registerReceiver(packageReceiver, packageFilter);
         }
+        // The flags overload exists from Android 8; older versions ignore the flag, and only this app sends the action.
+        registerReceiver(nextWallpaper, new IntentFilter(ACTION_NEXT_WALLPAPER), Context.RECEIVER_NOT_EXPORTED);
+        registerReceiver(controlCenterState, new IntentFilter(ACTION_CONTROL_CENTER), Context.RECEIVER_NOT_EXPORTED);
 
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -894,6 +972,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onStart() {
         super.onStart();
+        inFront = true;
         stopped = false;
         started = true;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -903,6 +982,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         updateClockVisibility();
         tileRefresh.onStart();
+        if (nowPlaying != null) nowPlaying.start();
     }
 
     @Override
@@ -1139,11 +1219,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onStop() {
         super.onStop();
+        inFront = false;
         started = false;
         unregisterReceiver(timeReceiver);
         handler.removeCallbacks(clockCheck);
         stopped = true;
         tileRefresh.onStop();
+        if (nowPlaying != null) nowPlaying.stop();
     }
 
     /**
@@ -1182,6 +1264,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onDestroy() {
         super.onDestroy();
         unregisterReceiver(packageReceiver);
+        unregisterReceiver(nextWallpaper);
+        unregisterReceiver(controlCenterState);
         wallpaperPlayer.close();
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -1224,6 +1308,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (nowPlaying != null && nowPlaying.dispatchKey(event)) return true;
         if (handleSettingsKey(event)) return true;
         if (tileMenuEnabled && !reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
@@ -1600,7 +1685,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         float w = card.getWidth() * scale + 2 * pad;
         float h = card.getHeight() * scale + 2 * pad;
         float x = r.exactCenterX() - w / 2f;
-        float y = r.exactCenterY() - h / 2f - (advancedEffects ? 4f * density : 0f);
+        float y = r.exactCenterY() - h / 2f - adapter.focusRaise();
 
         ViewGroup.LayoutParams lp = glass.getLayoutParams();
         if (lp.width != (int) w || lp.height != (int) h || card.getWidth() != glassCardW) {
@@ -1660,6 +1745,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             revealRect.set(0, -(int) pad * 2, item.getWidth(), item.getHeight() + (int) pad);
             grid.requestChildRectangleOnScreen(item, revealRect, reducedMotion);
         }
+    }
+
+    /** The dock tiles' bounds in root coordinates, at their layout positions; false while they are not laid out. */
+    private boolean dockTilesRect(Rect out) {
+        int last = Math.min(COLUMNS, Math.max(1, adapter.dockFilled())) - 1;
+        RecyclerView.ViewHolder first = grid.findViewHolderForAdapterPosition(0);
+        RecyclerView.ViewHolder end = grid.findViewHolderForAdapterPosition(last);
+        if (first == null || end == null) return false;
+        View a = first.itemView.findViewById(R.id.card), b = end.itemView.findViewById(R.id.card);
+        if (a == null || b == null || a.getWidth() == 0) return false;
+        Rect r = new Rect(0, 0, a.getWidth(), a.getHeight());
+        root.offsetDescendantRectToMyCoords(a, r);
+        Rect e = new Rect(0, 0, b.getWidth(), b.getHeight());
+        root.offsetDescendantRectToMyCoords(b, e);
+        out.set(r.left, r.top, e.right, e.bottom);
+        return true;
     }
 
     /** Refits the glass to the focused holder once the grid layout and tile dimensions settle. */
@@ -2200,7 +2301,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (singleRow) {
             // One row: Up leaves for the top bar, Down has nowhere to go, and Left/Right walk the whole row,
             // stopping at its two ends (the default focus search scrolls the row to the next tile).
-            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return false;
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return nowPlaying != null && nowPlaying.focusFromDock();
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return true;
             boolean forward = rtlAppGrid ? keyCode == KeyEvent.KEYCODE_DPAD_LEFT : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
             int last = adapter.focusablePosition(count - 1);
@@ -2224,7 +2325,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     rtlAppGrid, keyCode == KeyEvent.KEYCODE_DPAD_LEFT);
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-            if (position < COLUMNS) return false;          // dock row: let focus move to the top bar
+            // Dock row: up to now playing when it shows, else let focus move to the top bar.
+            if (position < COLUMNS) return nowPlaying != null && nowPlaying.focusFromDock();
             target = position - COLUMNS;
         } else {
             int lastRowStart = ((count - 1) / COLUMNS) * COLUMNS;
@@ -2262,13 +2364,33 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /**
      * Puts each top_bar_apps app in the top bar as a round pill with the app's own logo, left of the network pill.
-     * The logo keeps its colours: the pill style's tint, which turns the other icons white, is cleared.
+     * The logo keeps its colours: the pill style's tint, which turns the other icons white, is cleared. An entry
+     * package=ic_name uses that bundled icon instead and keeps the tint, so it looks like the Wi-Fi and Settings icons;
+     * package=ic_name|Label also writes the label beside it, as a pill like Wi-Fi's instead of a round button.
      */
+    /** liquid_glass: the top bar's pills and the now-playing buttons get the glass at rest. */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private void glassPills(LiquidGlass glass) {
+        ViewGroup bar = findViewById(R.id.topButtons);
+        for (int i = 0; i < bar.getChildCount(); i++) glass.pill(bar.getChildAt(i));
+        for (int id : new int[] {R.id.npPrevious, R.id.npPlay, R.id.npNext, R.id.npListen, R.id.npOpen,
+                R.id.lvPrevious, R.id.lvPlay, R.id.lvNext, R.id.lvOpen}) {
+            glass.pill(findViewById(id));
+        }
+    }
+
     private void addTopBarApps(List<String> packages) {
         ViewGroup bar = findViewById(R.id.topButtons);
         PackageManager pm = getPackageManager();
         int size = Math.round(22 * density);
-        for (String pkg : packages) {
+        for (String entry : packages) {
+            String[] parts = entry.split("=", 2);
+            String pkg = parts[0].trim();
+            String[] look = parts.length > 1 ? parts[1].split("\\|", 2) : new String[] {""};
+            String iconName = look[0].trim();
+            String pillLabel = look.length > 1 && !look[1].trim().isEmpty() ? look[1].trim() : null;
+            int iconId = iconName.startsWith("ic_")
+                    ? getResources().getIdentifier(iconName, "drawable", getPackageName()) : 0;
             Intent launch = pm.getLeanbackLaunchIntentForPackage(pkg);
             if (launch == null) launch = pm.getLaunchIntentForPackage(pkg);
             if (launch == null) continue;   // not installed, or disabled
@@ -2276,7 +2398,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             CharSequence label;
             try {
                 ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
-                logo = info.loadIcon(pm);
+                logo = iconId != 0 ? getDrawable(iconId) : info.loadIcon(pm);
                 label = info.loadLabel(pm);
             } catch (PackageManager.NameNotFoundException e) {
                 continue;
@@ -2286,8 +2408,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             button.setId(View.generateViewId());
             logo.setBounds(0, 0, size, size);
             button.setCompoundDrawablesRelative(logo, null, null, null);
-            button.setCompoundDrawableTintList(null);
+            if (iconId == 0) button.setCompoundDrawableTintList(null);
             button.setContentDescription(label);
+            if (pillLabel != null) {
+                // TopButton's padding, gap and width, undoing TopButtonIcon's circle.
+                button.setText(pillLabel);
+                button.setContentDescription(null);
+                button.setPaddingRelative(Math.round(16 * density), 0, Math.round(20 * density), 0);
+                button.setCompoundDrawablePadding(Math.round(9 * density));
+                button.getLayoutParams().width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            }
             Intent target = launch;
             button.setOnClickListener(v -> open(new Intent(target)));
             bar.addView(button, bar.indexOfChild(btnWifi));

@@ -60,7 +60,7 @@ A new key needs one there in the same pull request.
 | `dock_row` | bool | The dock as its own row with a band (`true`); `false` makes the dock apps the first tiles of one plain grid |
 | `reorder_button` | bool | A reorder button in the top bar (`false` by default); reordering is always in the Settings button's long-press menu |
 | `show_network_pill` | bool | The Wi-Fi/Ethernet pill in the top bar (`true` by default); `false` hides it |
-| `top_bar_apps` | list of package names | Apps shown as round buttons with their own logo in the top bar, left of the network pill; they leave the grid |
+| `top_bar_apps` | list of package names | Apps shown as round buttons with their own logo in the top bar, left of the network pill; they leave the grid. `package=ic_name` uses a bundled white icon instead of the logo, `package=ic_name|Label` adds a label and makes it a pill |
 | `show_inputs_pill` | bool | The Inputs pill in the top bar, shown when the TV has inputs (`true` by default); `false` hides it, and with `top_menu` it also leaves Inputs out of the gear's menu (streamers with no HDMI input, such as the Chromecast with Google TV); what the remote's Input button does is unchanged |
 | `icon_only_buttons` | bool | Wi-Fi and Settings as round icon buttons; Inputs keeps its label (`false` by default) |
 | `icon_only_inputs` | bool | The Inputs pill as a round icon button too, its label kept as the TalkBack description (`false` by default). Works with or without `icon_only_buttons` |
@@ -123,7 +123,12 @@ A new key needs one there in the same pull request.
 | `clock_wallpaper_dim` | 0 to 90 | How dark that wallpaper is behind the clock, in percent (50 by default) |
 | `clock_glow` | bool | The clock screensaver's coloured glow (`true` by default); `false` leaves the moving clock on plain black, e.g. for an OLED |
 | `glow_style` | string | Shape of the glow behind the focused app, in its colour: `radial` (default) or `horizon`, the colour washing down from the top edge to black; the cinematic shelf keeps its own |
-| `glass_style` | string | Look of the focus highlight: `glass` (default: a translucent slab with a bright top sheen, a crisp rim and a faint outer glow), `rim` (the crisp rim alone, no sheen, fill or glow, for a quiet focus over a wallpaper) or `halo` (the rim with a lighter outer glow) |
+| `glass_style` | string | Look of the focus highlight: `glass` (default: a translucent slab with a bright top sheen, a crisp rim and a faint outer glow), `rim` (the crisp rim alone, no sheen, fill or glow, for a quiet focus over a wallpaper) or `halo` (the rim with a lighter outer glow) or `lift` (no highlight: the focused tile grows 15%, rises over a soft shadow and takes a faint sheen, as on Apple TV) |
+| `liquid_glass` | bool, config.xml only | Glass edition: the dock band and the pills at rest refract, frost and light the wallpaper or album art behind them (an AGSL shader over a blurred copy, redrawn only when the backdrop changes). Android 13 and up; older TVs keep the flat band. `false` brings back the flat band |
+| `now_playing` | bool, config.xml only | Glass edition: while an app plays media, Home shows the blurred artwork, the track and its controls above the dock, the Glass Current progress ribbon and a full-screen Listen view. Needs notification access for `MediaListener` (granted by `glass/install`) |
+| `home_hold_panel` | bool, config.xml only | Glass edition: holding Home for half a second, from Home or any app, opens the Control Center; a short press still goes Home. Needs InputKeyService |
+| `control_center_button` | bool, config.xml only | Glass edition: a round Control Center button in Home's top bar, left of Settings, that opens the same panel |
+| `icon_only_settings` | bool, config.xml only | The Settings pill as a round gear button, with its label moved to the talkback description |
 | `cinematic_home` | bool | Cinematic top shelf: the focused dock app's artwork, softened, fills the top of the screen in its colour, with a larger name, "Last opened" (apps opened from Home), dock position dots, a focus glow in the app's colour and a translucent dock band; off by default |
 | `cinematic_dots` | bool | With `cinematic_home`, the dock position dots under the app's name (`true` by default); `false` leaves them out |
 | `cinematic_white_focus` | bool | With `cinematic_home`, the focus highlight stays white on the dock instead of taking the focused app's colour (`false` by default); `app_glow` still colours every tile |

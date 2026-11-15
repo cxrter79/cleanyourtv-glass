@@ -3,8 +3,18 @@ package com.gathin.tvhome;
 import android.accessibilityservice.AccessibilityService;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.hardware.HardwareBuffer;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Display;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
+
 import java.util.Collections;
 import java.util.Map;
 
@@ -19,6 +29,11 @@ import java.util.Map;
 public class InputKeyService extends AccessibilityService {
 
     private static final String ACTION_VIEW_INPUTS = "com.android.tv.action.VIEW_INPUTS";
+    /** The Control Center opens this long after asking for its screenshot even when none has come. */
+    private static final long CAPTURE_WAIT_MS = 350;
+
+    /** The connected service, for the Control Center's screenshot; null while it is off. Main thread only. */
+    static InputKeyService running;
 
     private int[] inputKeycodes = new int[0];
     private Map<Integer, String> appKeys = Collections.emptyMap();
@@ -31,10 +46,20 @@ public class InputKeyService extends AccessibilityService {
     private boolean consumeVolumeKeys;
     /** Stops key filtering while a game controller is connected; null unless gamepad_passthrough and key_filter. */
     private GamepadPassthrough gamepads;
+    /** home_hold_panel: a held Home opens the Control Center, a short press still goes Home. */
+    private boolean homeHoldPanel;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    /** The current Home press already opened (or closed) the Control Center, so its release does nothing. */
+    private boolean homeHeld;
+    private final Runnable openControlCenter = () -> {
+        homeHeld = true;
+        ControlCenterActivity.toggle(this);
+    };
 
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
+        running = this;
         // From config.xml or a theme's config.json; theme.sh rebinds this service after a push.
         Config config = Config.load(this);
         // restore_key_services: note that this helper runs, so Home can put it back after a force stop.
@@ -42,6 +67,7 @@ public class InputKeyService extends AccessibilityService {
         if (repairRecord) ServiceRepair.connected(this, getClass());
         inputKeycodes = config.inputKeycodes;
         consumeVolumeKeys = config.consumeVolumeKeys;
+        homeHoldPanel = getResources().getBoolean(R.bool.home_hold_panel);
         appKeys = RemoteKeys.parseAppKeys(config.appKeys);
         appScancodes = RemoteKeys.parseAppScancodes(config.appKeys);
         RemoteKeys.applyKeyFilter(this, config.keyFilter);
@@ -62,6 +88,10 @@ public class InputKeyService extends AccessibilityService {
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
+        if (homeHoldPanel && event.getKeyCode() == KeyEvent.KEYCODE_HOME) {
+            handleHome(event);
+            return true;
+        }
         if (consumeVolumeKeys && VolumeKeys.handle(this, event)) return true;
         // A scancode entry is more specific than any keycode, so it goes first.
         if (RemoteKeys.handle(this, event, appScancodes.get(event.getScanCode()),
@@ -78,6 +108,66 @@ public class InputKeyService extends AccessibilityService {
         return true;
     }
 
+    /**
+     * home_hold_panel. Key repeats never reach an accessibility filter (HomeKeyService.redirectHomeKey), so a timer
+     * started on the press decides: still down after HOLD_MS opens the Control Center (or closes it when it is up);
+     * released before that goes Home, as the button did before.
+     */
+    private void handleHome(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getRepeatCount() > 0) return;
+            homeHeld = false;
+            handler.removeCallbacks(openControlCenter);
+            handler.postDelayed(openControlCenter, RemoteKeys.HOLD_MS);
+        } else if (event.getAction() == KeyEvent.ACTION_UP) {
+            handler.removeCallbacks(openControlCenter);
+            if (!homeHeld && !event.isCanceled()) performGlobalAction(GLOBAL_ACTION_HOME);
+            homeHeld = false;
+        }
+    }
+
+    /**
+     * Takes one screenshot for the Control Center's Liquid Glass (ScreenGlass), then runs {@code then}: as soon as
+     * the picture is in, or after CAPTURE_WAIT_MS without it (the panel then draws its plain frost). Needs
+     * canTakeScreenshot in xml/input_key_service.xml.
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    void capture(Runnable then) {
+        boolean[] done = {false};
+        Runnable go = () -> {
+            if (done[0]) return;
+            done[0] = true;
+            then.run();
+        };
+        handler.postDelayed(go, CAPTURE_WAIT_MS);
+        try {
+            takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
+                @Override
+                public void onSuccess(@NonNull ScreenshotResult result) {
+                    HardwareBuffer buffer = result.getHardwareBuffer();
+                    if (done[0]) {
+                        buffer.close();   // too late: the panel is already up and must not be in its own glass
+                        return;
+                    }
+                    Bitmap screen = Bitmap.wrapHardwareBuffer(buffer, result.getColorSpace());
+                    if (screen != null) ScreenGlass.set(screen, buffer);
+                    else buffer.close();
+                    handler.removeCallbacks(go);
+                    go.run();
+                }
+
+                @Override
+                public void onFailure(int errorCode) {
+                    handler.removeCallbacks(go);
+                    go.run();
+                }
+            });
+        } catch (RuntimeException e) {
+            handler.removeCallbacks(go);
+            go.run();
+        }
+    }
+
     /** Unbound by Android: the user turned the helper off, so Home doesn't put it back (ServiceRepair). */
     @Override
     public boolean onUnbind(Intent intent) {
@@ -87,6 +177,8 @@ public class InputKeyService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        if (running == this) running = null;
+        handler.removeCallbacks(openControlCenter);
         if (gamepads != null) gamepads.stop();
         if (consumeVolumeKeys) VolumeKeys.stop();
         super.onDestroy();

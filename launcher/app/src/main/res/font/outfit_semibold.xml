@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Outfit at weight 650, for the large home clock. Built once per process, like outfit_medium. -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <font
+        android:font="@font/outfit"
+        android:fontStyle="normal"
+        android:fontWeight="650"
+        android:fontVariationSettings="'wght' 650"
+        tools:targetApi="28" />
+</font-family>

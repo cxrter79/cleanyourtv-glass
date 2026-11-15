@@ -22,7 +22,7 @@
     <string name="cant_open">Can\'t open %1$s</string>
     <string name="date_format">EEEE  d MMMM</string>
     <!-- Date next to the clock on Home; a locale can split it over two lines with \n. -->
-    <string name="date_format_home" translatable="false">@string/date_format</string>
+    <string name="date_format_home" translatable="false">EEEE, d MMMM</string>
     <string name="shamsi_month_farvardin">Farvardin</string>
     <string name="shamsi_month_ordibehesht">Ordibehesht</string>
     <string name="shamsi_month_khordad">Khordad</string>
@@ -148,4 +148,40 @@
     <!-- Cinematic top shelf (cinematic_home): the line under the focused dock app's name; %1$s is when it was
          last opened, e.g. "5 minutes ago" or "yesterday, 9:40 pm". -->
     <string name="last_opened">Last opened %1$s</string>
+    <!-- Now playing (NowPlaying). -->
+    <string name="now_playing_listener" translatable="false">Now playing</string>
+    <string name="now_playing_listen" translatable="false">Listen</string>
+    <string name="now_playing_previous" translatable="false">Previous</string>
+    <string name="now_playing_play" translatable="false">Play</string>
+    <string name="now_playing_pause" translatable="false">Pause</string>
+    <string name="now_playing_next" translatable="false">Next</string>
+    <string name="now_playing_position" translatable="false">Playback position. Left and right move 15 seconds.</string>
+    <string name="now_playing_source" translatable="false">Now playing · %1$s</string>
+    <!-- Control Center (home_hold_panel, ControlCenterActivity). -->
+    <string name="cc_name" translatable="false">Control Center</string>
+    <string name="cc_not_playing" translatable="false">Not Playing</string>
+    <string name="cc_search" translatable="false">Search</string>
+    <string name="cc_accessibility" translatable="false">Accessibility</string>
+    <string name="cc_display_sound" translatable="false">Display &amp; Sound</string>
+    <string name="cc_status" translatable="false">%1$s RAM · %2$s storage free</string>
+    <string name="cc_gb" translatable="false">%1$.1f GB</string>
+    <string name="cc_mb" translatable="false">%1$d MB</string>
+    <string name="cc_wifi_off" translatable="false">Off</string>
+    <string name="cc_not_connected" translatable="false">Not connected</string>
+    <string name="cc_turning_on" translatable="false">Turning on…</string>
+    <string name="cc_turning_off" translatable="false">Turning off…</string>
+    <string name="cc_wifi_confirm" translatable="false">Internet drops · OK again</string>
+    <string name="cc_audio" translatable="false">Audio</string>
+    <string name="cc_tv_speakers" translatable="false">TV speakers</string>
+    <string name="cc_audio_heading" translatable="false">Sound plays through</string>
+    <string name="cc_connected" translatable="false">Connected</string>
+    <string name="cc_connected_battery" translatable="false">Connected · %1$d%%</string>
+    <string name="cc_connecting" translatable="false">Connecting…</string>
+    <string name="cc_pair" translatable="false">Pair headphones</string>
+    <string name="cc_pair_hint" translatable="false">Bluetooth settings</string>
+    <string name="cc_bluetooth_off" translatable="false">Bluetooth is off</string>
+    <string name="cc_wallpaper" translatable="false">Wallpaper</string>
+    <string name="cc_wallpaper_none" translatable="false">None</string>
+    <string name="cc_screensaver" translatable="false">Clock</string>
+    <string name="cc_screensaver_hint" translatable="false">Start now</string>
 </resources>

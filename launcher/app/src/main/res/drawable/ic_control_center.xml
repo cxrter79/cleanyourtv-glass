@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Control Center (control_center_button): two switches, the upper one outlined with its knob at the start, the lower
+     one filled with its knob cut out at the end. White; the pill style tints it dark when focused. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="22dp" android:height="22dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:pathData="M7,3.9h10a3.2,3.2 0,0 1,0 6.4h-10a3.2,3.2 0,0 1,0 -6.4z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M7,4.9a2.2,2.2 0,1 0,0 4.4a2.2,2.2 0,1 0,0 -4.4z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M7,12.9h10a4,4 0,0 1,0 8h-10a4,4 0,0 1,0 -8zM17,14.7a2.2,2.2 0,1 0,0 4.4a2.2,2.2 0,1 0,0 -4.4z" />
+</vector>
