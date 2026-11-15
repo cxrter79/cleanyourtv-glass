@@ -20,7 +20,9 @@ wait_signer() {
   local i
   for i in $(seq 1 $(( $1 / 3 ))); do
     sleep 3
-    if tv 'logcat -d -s cast_shell' | grep -q 'Created singleton instance of ClientAuthSigner'; then return 0; fi
+    # Into a variable first: grep -q exiting early can SIGPIPE tv.py, which pipefail would report as a miss.
+    local log; log=$(tv 'logcat -d -s cast_shell' 2>/dev/null || true)
+    case "$log" in *'Created singleton instance of ClientAuthSigner'*) return 0 ;; esac
   done
   return 1
 }

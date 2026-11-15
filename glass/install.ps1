@@ -16,6 +16,13 @@ $repo = Split-Path -Parent $PSScriptRoot
 $py = Join-Path $repo 'tools\venv\Scripts\python.exe'
 $tv = Join-Path $repo 'tools\tv.py'
 if (-not (Test-Path $py)) { throw 'run: python -m venv tools\venv; tools\venv\Scripts\pip install -r tools\requirements.txt' }
+# JDK 17 and the Android SDK: set JAVA_HOME and ANDROID_HOME yourself, or install them into %LOCALAPPDATA%\Android\
+# (jdk-dl\jdk-17* and Sdk, no admin rights needed), where this looks for them.
+if (-not $env:JAVA_HOME) {
+    $jdk = Get-ChildItem "$env:LOCALAPPDATA\Android\jdk-dl" -Directory -Filter 'jdk-17*' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($jdk) { $env:JAVA_HOME = $jdk.FullName }
+}
+if (-not $env:ANDROID_HOME -and (Test-Path "$env:LOCALAPPDATA\Android\Sdk")) { $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk" }
 
 if ($NoKeyService) {
     & (Join-Path $repo 'launcher\build-and-install.ps1') -TvHost $TvHost

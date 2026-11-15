@@ -93,6 +93,11 @@ original's choice pre-selected, so "same as the original" is one tap. Change not
    - Warn that Play Protect shows a warning when it installs, because it targets an older Android, and they must
      choose "Install anyway" on the TV.
    - On TVs where a key helper breaks held volume keys (PROMPT.md, TCL G09), (a) costs volume ramping. Say so.
+   - Say plainly what the key helper is. Hold-Home and the remapped buttons go through the launcher's
+     **accessibility service** (InputKeyService). It filters remote key presses. Each time the Control Center
+     opens, it takes **one screenshot** for the glass effect. That screenshot stays in memory on the GPU, is never
+     saved, and is released when the panel closes. The launcher has no internet permission. Case (c) with no
+     button mappings needs no helper at all.
 6. **Wallpapers:**
    - (a) the three included ones (night drive, ice canyon, neon city)
    - (b) their own photos: they put them in a folder and tell you where. Keep them dark, with the subject in the
@@ -151,8 +156,10 @@ If `app_keys` stays empty and `home_hold_panel` is false, the key helper isn't n
 ## Step 6: build and install
 
 - Install the build tools first: JDK 17 and the Android SDK (platform 34, build-tools 34.0.0). The main README's "The
-  launcher" section shows how on macOS and Linux. On Windows, the agent installs Temurin JDK 17 and the Android
-  command-line tools into the user folder, with no admin rights needed. Then create the venv: `python -m venv tools/venv` and install
+  launcher" section shows how on macOS and Linux. On Windows, the agent installs Temurin JDK 17 into
+  `%LOCALAPPDATA%\Android\jdk-dl\` and the Android command-line tools and SDK into `%LOCALAPPDATA%\Android\Sdk`,
+  with no admin rights needed. `glass\install.ps1` looks there, or uses `JAVA_HOME` and `ANDROID_HOME` if they are
+  set. Then create the venv: `python -m venv tools/venv` and install
   `tools/requirements.txt` into it.
 - Run the install:
   - Windows: `glass\install.ps1 -TvHost <tv ip>`. Add `-Helper` if they want the Radio switch helper, and
@@ -179,6 +186,10 @@ If `app_keys` stays empty and `home_hold_panel` is false, the key helper isn't n
   - Volume Up held still ramps.
 - If the buttons die after a TV power cycle, check
   `settings get secure enabled_accessibility_services`. It must contain `com.gathin.tvhome/.InputKeyService`.
+  If it is missing, run:
+  `settings put secure enabled_accessibility_services com.gathin.tvhome/.InputKeyService`, then
+  `settings put secure accessibility_enabled 1`.
+  If the list held other services, keep them and add ours with a `:` between entries.
 - Ask them to play music (Spotify, YouTube Music). Now Playing should appear on Home within a few seconds.
 - Screenshots of Netflix, Disney+ or Live TV come out black. That's the TV, not a fault.
 
@@ -190,8 +201,11 @@ If `app_keys` stays empty and `home_hold_panel` is false, the key helper isn't n
   - the wallpapers
   - the known limits below
   - how to undo everything
-- Close ADB as PROMPT.md says, with one exception. **If setupwraith was disabled, skip PROMPT.md's reboot**, or
-  casting stops until `glass/fix-cast` runs. Turn USB and Wireless debugging off, and check with
+- If setupwraith was disabled, every reboot during the session breaks casting, including PROMPT.md's reboot after
+  debloating. **Run `glass/fix-cast` after the last reboot, while ADB is still open**, then ask the person to cast
+  from a phone to confirm it works.
+- Close ADB as PROMPT.md says, with one exception. **If setupwraith was disabled, skip PROMPT.md's final reboot**,
+  or casting stops again until `glass/fix-cast` runs. Turn USB and Wireless debugging off, and check with
   `tools/adb-closed.py <tv ip>`.
 
 ### Known limits on Google TV with the stock home disabled
